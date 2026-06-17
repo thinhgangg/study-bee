@@ -160,3 +160,46 @@ export interface ReadingSubmissionAnswer {
   questionId: string;
   answer: string;
 }
+
+export interface ReadingTest {
+  id: string;
+  title: string;
+  slug: string;
+  description: string | null;
+  topic: string;
+  difficulty: number;
+  estimated_time: number;
+  is_published: boolean;
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ReadingTestDetail extends ReadingTest {
+  passages: Array<ReadingPassageDetail & { passage_number: number }>;
+}
+
+export type Tool = "highlight" | "notes" | "dictionary";
+
+export interface Annotation {
+  id: string;
+  type: "highlight" | "note";
+  start: number;
+  end: number;
+  quote: string;
+  note: string;
+}
+
+export interface SelectionPopup {
+  start: number;
+  end: number;
+  quote: string;
+  x: number;
+  y: number;
+}
+
+export interface AnnotationPopup {
+  annotationId: string;
+  x: number;
+  y: number;
+}

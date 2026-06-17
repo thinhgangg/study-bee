@@ -8,6 +8,7 @@ import type {
   ReadingPracticeListItem,
   ReadingSubmissionAnswer,
   UserReadingAttempt,
+  ReadingTestDetail,
 } from "@/lib/reading.types";
 
 interface FullTestQueryRow {
@@ -287,3 +288,73 @@ export async function removeSavedReadingPassage(
 
   if (error) throw error;
 }
+
+export async function getReadingTestDetail(
+  slug: string,
+): Promise<ReadingTestDetail | null> {
+  // 1. Fetch reading test details
+  const { data: test, error: testError } = await supabase
+    .from("reading_tests")
+    .select("*")
+    .eq("slug", slug)
+    .maybeSingle();
+
+  if (testError) throw testError;
+  if (!test) return null;
+
+  // 2. Fetch passages mapped to this test
+  const { data: testPassages, error: passagesError } = await supabase
+    .from("reading_test_passages")
+    .select(`
+      passage_number,
+      reading_passages(
+        *,
+        reading_passage_sections(*),
+        reading_questions(
+          *,
+          reading_question_options(*)
+        )
+      )
+    `)
+    .eq("test_id", test.id)
+    .order("passage_number", { ascending: true });
+
+  if (passagesError) throw passagesError;
+
+  // Format passages to match ReadingPassageDetail style and sort them
+  const passages = (testPassages ?? []).map((tp: any) => {
+    const p = tp.reading_passages;
+    
+    // Sort sections
+    if (p.reading_passage_sections) {
+      p.reading_passage_sections.sort(
+        (a: any, b: any) => a.order_index - b.order_index
+      );
+    }
+    
+    // Sort questions and their options
+    if (p.reading_questions) {
+      p.reading_questions.sort(
+        (a: any, b: any) => a.order_index - b.order_index
+      );
+      p.reading_questions.forEach((q: any) => {
+        if (q.reading_question_options) {
+          q.reading_question_options.sort(
+            (a: any, b: any) => a.order_index - b.order_index
+          );
+        }
+      });
+    }
+
+    return {
+      ...p,
+      passage_number: tp.passage_number,
+    };
+  });
+
+  return {
+    ...test,
+    passages,
+  } as ReadingTestDetail;
+}
+
